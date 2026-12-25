@@ -2,6 +2,27 @@
 
 RescueOps is a C++20 command-line simulator for ambulance dispatch. It matches available ambulances to as many reachable incidents as possible. Among plans that cover the same number of incidents, it chooses one with the shortest worst arrival time. Each assignment includes the route and estimated travel time in minutes.
 
+## Engineering approach
+
+The planner treats dispatch as a two-stage optimization problem, rather than a nearest-ambulance greedy heuristic.
+
+1. Model the city as an undirected weighted adjacency list; closed roads are excluded.
+2. Run Dijkstra from each distinct available ambulance location to build the ambulance-to-incident travel-time matrix. Reuse shortest-path trees for ambulances sharing a location within a plan.
+3. Use bitmask dynamic programming over incident subsets: maximize the number of reachable assignments, then minimize the maximum ETA among them. Each ambulance and incident can appear in at most one assignment.
+4. Reconstruct assignments and routes from the DP choices and shortest-path parent arrays.
+
+For N locations, M roads, A available ambulances, S distinct ambulance locations, and P pending incidents, the planning core uses O(S(N + M) log(N + M) + AP·2^P) time (excluding sorting and output) and O(SN + A·2^P + AP + N + M) space. The exponential assignment stage is deliberately bounded to P ≤ 15 in scenario files. Road updates rebuild the open-road adjacency list; the next plan recalculates routes.
+
+### Project structure
+
+- [Graph.cpp](src/Graph.cpp): weighted network and road state updates.
+- [Dijkstra.cpp](src/Dijkstra.cpp): shortest-path search and route reconstruction.
+- [Assignment.cpp](src/Assignment.cpp): exact subset DP and assignment reconstruction.
+- [Dispatcher.cpp](src/Dispatcher.cpp): planning, dispatch state transitions and command validation.
+- [Scenario.cpp](src/Scenario.cpp): scenario loading and input validation.
+
+**Scope:** an educational simulation, not a production emergency-services system. Travel times are fixed within a single plan; no GPS or live traffic feed is connected.
+
 ## Build and run
 
 From the repository root on Windows, use CMake 3.20 or newer with MinGW-w64. Make sure `g++` and `mingw32-make` are on your PATH.
