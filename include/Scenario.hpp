@@ -20,5 +20,4 @@ struct Scenario {
 
     explicit Scenario(int n) : graph(n) {}
 };
-
 Scenario loadScenario(istream& input);

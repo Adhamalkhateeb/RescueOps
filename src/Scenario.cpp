@@ -5,8 +5,27 @@
 
 using namespace std;
 
-Scenario loadScenario(istream& input) {
+template <class Item>
+static void loadItems(istream& input, int count, int n,
+                      unordered_map<int, Item>& items, const string& kind) {
+    for (int i = 0; i < count; ++i) {
+        Item item;
 
+        if (!(input >> item.id >> item.location)) {
+            throw runtime_error("Invalid " + kind + " data");
+        }
+
+        if (item.id <= 0 || item.location < 1 || item.location > n) {
+            throw invalid_argument("Invalid " + kind + " ID or location");
+        }
+
+        if (!items.emplace(item.id, item).second) {
+            throw invalid_argument("Duplicate " + kind + " ID");
+        }
+    }
+}
+
+Scenario loadScenario(istream& input) {
     int n, m, k, r;
 
     if (!(input >> n >> m >> k >> r)) {
@@ -21,7 +40,7 @@ Scenario loadScenario(istream& input) {
 
     Scenario scenario(n);
 
-    // 2. Load roads.
+    // Load roads
     for (int i = 0; i < m; ++i) {
         int u, v;
         long long travelTime;
@@ -37,60 +56,12 @@ Scenario loadScenario(istream& input) {
         scenario.graph.addRoad(u, v, travelTime);
     }
 
-    // 3. Load ambulances.
-    for (int i = 0; i < k; ++i) {
+    //Load ambulances and incidents.
+    loadItems(input, k, n, scenario.ambulances, "ambulance");
+    loadItems(input, r, n, scenario.incidents, "incident");
 
-        int id, location;
-
-        if (!(input >> id >> location)) {
-            throw runtime_error("Invalid ambulance data");
-        }
-
-        if (id <= 0 || location < 1 || location > n) {
-            throw invalid_argument("Invalid ambulance ID or location");
-        }
-
-        if (scenario.ambulances.count(id)) {
-            throw invalid_argument("Duplicate ambulance ID");
-        }
-
-        scenario.ambulances.emplace(
-            id,
-            Ambulance{id, location, true, -1}
-        );
-    }
-
-    // 4. Load incidents.
-    for (int i = 0; i < r; ++i) {
-
-        int id, location;
-
-        if (!(input >> id >> location)) {
-            throw runtime_error("Invalid incident data");
-        }
-
-        if (id <= 0 || location < 1 || location > n) {
-            throw invalid_argument("Invalid incident ID or location");
-        }
-
-        if (scenario.incidents.count(id)) {
-            throw invalid_argument("Duplicate incident ID");
-        }
-
-        scenario.incidents.emplace(
-            id,
-            Incident{
-                id,
-                location,
-                IncidentStatus::Pending,
-                -1
-            }
-        );
-    }
-
-    // 5. Read the number of event commands.
+    // Read the number of event commands.
     int q;
-
     if (!(input >> q) || q < 0 || q > 100) {
         throw invalid_argument("Invalid number of commands");
     }
@@ -104,9 +75,8 @@ Scenario loadScenario(istream& input) {
         throw invalid_argument("Unexpected data after query count");
     }
 
-    // 6. Load event commands without executing them.
+    // Load event commands without executing them.
     for (int i = 0; i < q; ++i) {
-
         if (!getline(input, line)) {
             throw runtime_error("Missing event command");
         }

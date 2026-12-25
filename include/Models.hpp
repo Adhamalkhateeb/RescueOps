@@ -1,14 +1,13 @@
 #pragma once
 
-
 struct Road {
-    int id = 0, from = 0 , to = 0;
+    int from = 0, to = 0;
     long long travelTime = 0;
     bool isOpen = true;
 };
 
 struct Ambulance {
-    int id = 0 , location = 0;
+    int id = 0, location = 0;
     bool isAvailable = true;
     int assignedIncidentId = -1;
 };
